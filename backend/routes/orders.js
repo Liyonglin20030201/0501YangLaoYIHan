@@ -285,4 +285,75 @@ router.put('/:id/status', auth, async (req, res) => {
   }
 });
 
+router.post('/:id/pay', auth, async (req, res) => {
+  try {
+    const { simulateFailure = false } = req.body;
+    
+    const order = await Order.findOne({ 
+      _id: req.params.id, 
+      userId: req.user.id 
+    });
+
+    if (!order) {
+      return res.status(404).json({ 
+        success: false, 
+        message: '订单不存在' 
+      });
+    }
+
+    if (order.status !== 'pending') {
+      return res.status(400).json({ 
+        success: false, 
+        message: '只有待支付的订单可以进行支付' 
+      });
+    }
+
+    console.log(`\n========================================`);
+    console.log(`[模拟支付处理] 订单号: ${order.orderNo}`);
+    console.log(`订单金额: ¥${order.totalAmount}`);
+    console.log(`模拟失败: ${simulateFailure}`);
+    
+    if (simulateFailure) {
+      console.log(`支付结果: 失败`);
+      console.log(`========================================\n`);
+      
+      order.status = 'cancelled';
+      order.statusHistory.push({
+        status: 'cancelled',
+        remark: '支付失败，订单已取消'
+      });
+      
+      await order.save();
+      
+      return res.status(400).json({
+        success: false,
+        message: '支付失败，订单已取消'
+      });
+    }
+    
+    console.log(`支付结果: 成功`);
+    console.log(`========================================\n`);
+
+    order.status = 'confirmed';
+    order.statusHistory.push({
+      status: 'confirmed',
+      remark: '支付成功，订单已确认'
+    });
+
+    await order.save();
+
+    res.json({
+      success: true,
+      message: '支付成功，订单已确认',
+      data: order
+    });
+  } catch (error) {
+    console.error('支付错误:', error);
+    res.status(500).json({ 
+      success: false, 
+      message: '服务器错误' 
+    });
+  }
+});
+
 module.exports = router;

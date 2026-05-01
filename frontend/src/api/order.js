@@ -19,6 +19,10 @@ const orderApi = {
 
   updateStatus(id, data) {
     return request.put(`/orders/${id}/status`, data)
+  },
+
+  pay(id, simulateFailure = false) {
+    return request.post(`/orders/${id}/pay`, { simulateFailure })
   }
 }
 

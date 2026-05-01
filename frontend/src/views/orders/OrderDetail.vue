@@ -112,6 +112,15 @@
     
     <div style="margin-top: 20px; text-align: center">
       <el-button
+        v-if="order.status === 'pending'"
+        type="success"
+        size="large"
+        :loading="paying"
+        @click="handlePay"
+      >
+        立即支付
+      </el-button>
+      <el-button
         v-if="order.status === 'pending' || order.status === 'confirmed'"
         type="danger"
         size="large"
@@ -142,6 +151,7 @@ const router = useRouter()
 const route = useRoute()
 
 const loading = ref(false)
+const paying = ref(false)
 const order = ref({})
 
 const categoryMap = {
@@ -199,6 +209,31 @@ const goBack = () => {
 
 const goToReview = () => {
   router.push(`/reviews/create/${order.value._id}`)
+}
+
+const handlePay = () => {
+  ElMessageBox.confirm(`确认支付订单 ${order.value.orderNo}，金额 ¥${order.value.totalAmount}？`, '支付确认', {
+    confirmButtonText: '确认支付',
+    cancelButtonText: '取消',
+    type: 'info'
+  }).then(async () => {
+    paying.value = true
+    try {
+      const response = await orderApi.pay(order.value._id)
+      if (response.success) {
+        ElMessage.success('支付成功，订单已确认')
+        loadOrder()
+      } else {
+        ElMessage.error(response.message || '支付失败')
+        loadOrder()
+      }
+    } catch (error) {
+      console.error('支付失败:', error)
+      loadOrder()
+    } finally {
+      paying.value = false
+    }
+  }).catch(() => {})
 }
 
 const handleCancel = () => {

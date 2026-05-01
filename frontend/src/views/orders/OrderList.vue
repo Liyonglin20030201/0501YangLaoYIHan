@@ -73,10 +73,20 @@
             </span>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="180" fixed="right">
+        <el-table-column label="操作" width="220" fixed="right">
           <template #default="{ row }">
             <el-button type="primary" text size="small" @click="goToDetail(row._id)">
               查看
+            </el-button>
+            <el-button
+              v-if="row.status === 'pending'"
+              type="success"
+              text
+              size="small"
+              :loading="payingRowId === row._id"
+              @click="handlePay(row)"
+            >
+              支付
             </el-button>
             <el-button
               v-if="row.status === 'pending' || row.status === 'confirmed'"
@@ -124,6 +134,7 @@ import dayjs from 'dayjs'
 const router = useRouter()
 
 const loading = ref(false)
+const payingRowId = ref('')
 const activeTab = ref('all')
 const orderList = ref([])
 const total = ref(0)
@@ -217,6 +228,34 @@ const goToDetail = (id) => {
 
 const goToReview = (orderId) => {
   router.push(`/reviews/create/${orderId}`)
+}
+
+const handlePay = (row) => {
+  ElMessageBox.confirm(`确认支付订单 ${row.orderNo}，金额 ¥${row.totalAmount}？`, '支付确认', {
+    confirmButtonText: '确认支付',
+    cancelButtonText: '取消',
+    type: 'info'
+  }).then(async () => {
+    payingRowId.value = row._id
+    try {
+      const response = await orderApi.pay(row._id)
+      if (response.success) {
+        ElMessage.success('支付成功，订单已确认')
+        loadOrders()
+        loadCounts()
+      } else {
+        ElMessage.error(response.message || '支付失败')
+        loadOrders()
+        loadCounts()
+      }
+    } catch (error) {
+      console.error('支付失败:', error)
+      loadOrders()
+      loadCounts()
+    } finally {
+      payingRowId.value = ''
+    }
+  }).catch(() => {})
 }
 
 const handleCancel = (row) => {

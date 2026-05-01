@@ -3,6 +3,8 @@ const mongoose = require('mongoose');
 const cors = require('cors');
 require('dotenv').config();
 
+const { startReminderScheduler } = require('./scheduler/reminderScheduler');
+
 const app = express();
 
 app.use(cors());
@@ -26,4 +28,6 @@ app.get('/', (req, res) => {
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
   console.log(`服务器运行在端口 ${PORT}`);
+  
+  startReminderScheduler();
 });
